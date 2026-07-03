@@ -1,0 +1,552 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		BAC733A02FF848E700ABE4EA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BAC733862FF848E500ABE4EA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BAC7338D2FF848E500ABE4EA;
+			remoteInfo = pandaslides;
+		};
+		BAC733AA2FF848E700ABE4EA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BAC733862FF848E500ABE4EA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BAC7338D2FF848E500ABE4EA;
+			remoteInfo = pandaslides;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		BAC7338E2FF848E500ABE4EA /* PandaSlides.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PandaSlides.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BAC7339F2FF848E700ABE4EA /* pandaslidesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = pandaslidesTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BAC733A92FF848E700ABE4EA /* pandaslidesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = pandaslidesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		BAC733902FF848E500ABE4EA /* pandaslides */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = pandaslides;
+			sourceTree = "<group>";
+		};
+		BAC733A22FF848E700ABE4EA /* pandaslidesTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = pandaslidesTests;
+			sourceTree = "<group>";
+		};
+		BAC733AC2FF848E700ABE4EA /* pandaslidesUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = pandaslidesUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BAC7338B2FF848E500ABE4EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC7339C2FF848E700ABE4EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC733A62FF848E700ABE4EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		BAC733852FF848E500ABE4EA = {
+			isa = PBXGroup;
+			children = (
+				BAC733902FF848E500ABE4EA /* pandaslides */,
+				BAC733A22FF848E700ABE4EA /* pandaslidesTests */,
+				BAC733AC2FF848E700ABE4EA /* pandaslidesUITests */,
+				BAC7338F2FF848E500ABE4EA /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BAC7338F2FF848E500ABE4EA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BAC7338E2FF848E500ABE4EA /* PandaSlides.app */,
+				BAC7339F2FF848E700ABE4EA /* pandaslidesTests.xctest */,
+				BAC733A92FF848E700ABE4EA /* pandaslidesUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BAC7338D2FF848E500ABE4EA /* pandaslides */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BAC733B32FF848E700ABE4EA /* Build configuration list for PBXNativeTarget "pandaslides" */;
+			buildPhases = (
+				BAC7338A2FF848E500ABE4EA /* Sources */,
+				BAC7338B2FF848E500ABE4EA /* Frameworks */,
+				BAC7338C2FF848E500ABE4EA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BAC733902FF848E500ABE4EA /* pandaslides */,
+			);
+			name = pandaslides;
+			packageProductDependencies = (
+			);
+			productName = pandaslides;
+			productReference = BAC7338E2FF848E500ABE4EA /* PandaSlides.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BAC7339E2FF848E700ABE4EA /* pandaslidesTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BAC733B62FF848E700ABE4EA /* Build configuration list for PBXNativeTarget "pandaslidesTests" */;
+			buildPhases = (
+				BAC7339B2FF848E700ABE4EA /* Sources */,
+				BAC7339C2FF848E700ABE4EA /* Frameworks */,
+				BAC7339D2FF848E700ABE4EA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BAC733A12FF848E700ABE4EA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				BAC733A22FF848E700ABE4EA /* pandaslidesTests */,
+			);
+			name = pandaslidesTests;
+			packageProductDependencies = (
+			);
+			productName = pandaslidesTests;
+			productReference = BAC7339F2FF848E700ABE4EA /* pandaslidesTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		BAC733A82FF848E700ABE4EA /* pandaslidesUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BAC733B92FF848E700ABE4EA /* Build configuration list for PBXNativeTarget "pandaslidesUITests" */;
+			buildPhases = (
+				BAC733A52FF848E700ABE4EA /* Sources */,
+				BAC733A62FF848E700ABE4EA /* Frameworks */,
+				BAC733A72FF848E700ABE4EA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BAC733AB2FF848E700ABE4EA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				BAC733AC2FF848E700ABE4EA /* pandaslidesUITests */,
+			);
+			name = pandaslidesUITests;
+			packageProductDependencies = (
+			);
+			productName = pandaslidesUITests;
+			productReference = BAC733A92FF848E700ABE4EA /* pandaslidesUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BAC733862FF848E500ABE4EA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1620;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					BAC7338D2FF848E500ABE4EA = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					BAC7339E2FF848E700ABE4EA = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = BAC7338D2FF848E500ABE4EA;
+					};
+					BAC733A82FF848E700ABE4EA = {
+						CreatedOnToolsVersion = 16.2;
+						TestTargetID = BAC7338D2FF848E500ABE4EA;
+					};
+				};
+			};
+			buildConfigurationList = BAC733892FF848E500ABE4EA /* Build configuration list for PBXProject "pandaslides" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = BAC733852FF848E500ABE4EA;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BAC7338F2FF848E500ABE4EA /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BAC7338D2FF848E500ABE4EA /* pandaslides */,
+				BAC7339E2FF848E700ABE4EA /* pandaslidesTests */,
+				BAC733A82FF848E700ABE4EA /* pandaslidesUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BAC7338C2FF848E500ABE4EA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC7339D2FF848E700ABE4EA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC733A72FF848E700ABE4EA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BAC7338A2FF848E500ABE4EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC7339B2FF848E700ABE4EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAC733A52FF848E700ABE4EA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BAC733A12FF848E700ABE4EA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BAC7338D2FF848E500ABE4EA /* pandaslides */;
+			targetProxy = BAC733A02FF848E700ABE4EA /* PBXContainerItemProxy */;
+		};
+		BAC733AB2FF848E700ABE4EA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BAC7338D2FF848E500ABE4EA /* pandaslides */;
+			targetProxy = BAC733AA2FF848E700ABE4EA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		BAC733B12FF848E700ABE4EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.2;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		BAC733B22FF848E700ABE4EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.2;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		BAC733B42FF848E700ABE4EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = pandaslides/pandaslides.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"pandaslides/Preview Content\"";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PandaSlides;
+				INFOPLIST_KEY_CFBundleName = PandaSlides;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bigpanda.pandaslides;
+				PRODUCT_NAME = PandaSlides;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		BAC733B52FF848E700ABE4EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = pandaslides/pandaslides.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"pandaslides/Preview Content\"";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PandaSlides;
+				INFOPLIST_KEY_CFBundleName = PandaSlides;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bigpanda.pandaslides;
+				PRODUCT_NAME = PandaSlides;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BAC733B72FF848E700ABE4EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bigpanda.pandaslidesTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PandaSlides.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PandaSlides";
+			};
+			name = Debug;
+		};
+		BAC733B82FF848E700ABE4EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bigpanda.pandaslidesTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PandaSlides.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PandaSlides";
+			};
+			name = Release;
+		};
+		BAC733BA2FF848E700ABE4EA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bigpanda.pandaslidesUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = pandaslides;
+			};
+			name = Debug;
+		};
+		BAC733BB2FF848E700ABE4EA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = bigpanda.pandaslidesUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = pandaslides;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BAC733892FF848E500ABE4EA /* Build configuration list for PBXProject "pandaslides" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BAC733B12FF848E700ABE4EA /* Debug */,
+				BAC733B22FF848E700ABE4EA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BAC733B32FF848E700ABE4EA /* Build configuration list for PBXNativeTarget "pandaslides" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BAC733B42FF848E700ABE4EA /* Debug */,
+				BAC733B52FF848E700ABE4EA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BAC733B62FF848E700ABE4EA /* Build configuration list for PBXNativeTarget "pandaslidesTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BAC733B72FF848E700ABE4EA /* Debug */,
+				BAC733B82FF848E700ABE4EA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BAC733B92FF848E700ABE4EA /* Build configuration list for PBXNativeTarget "pandaslidesUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BAC733BA2FF848E700ABE4EA /* Debug */,
+				BAC733BB2FF848E700ABE4EA /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BAC733862FF848E500ABE4EA /* Project object */;
+}
