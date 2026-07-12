@@ -33,71 +33,18 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 }
 
-struct PandaTheme {
-    let appBackground: Color
-    let panelBackground: Color
-    let panelSecondaryBackground: Color
-    let panelHeaderBackground: Color
-    let canvasBackground: Color
-    let border: Color
-    let separator: Color
-    let primaryText: Color
-    let secondaryText: Color
-    let mutedText: Color
-    let accent: Color
-    let accentHover: Color
-    let live: Color
-    let blackout: Color
-    let warning: Color
-    let selection: Color
-    let controlBackground: Color
-    let inputBackground: Color
-
-    static func current(for scheme: ColorScheme) -> PandaTheme {
-        scheme == .dark ? dark : light
-    }
-
-    static let dark = PandaTheme(
-        appBackground: Color(hex: "#080b10"),
-        panelBackground: Color(hex: "#0d1119"),
-        panelSecondaryBackground: Color(hex: "#111723"),
-        panelHeaderBackground: Color(hex: "#151c29"),
-        canvasBackground: Color(hex: "#05070a"),
-        border: Color(hex: "#263143"),
-        separator: Color(hex: "#1b2433"),
-        primaryText: Color(hex: "#f3f6fb"),
-        secondaryText: Color(hex: "#b6c0ce"),
-        mutedText: Color(hex: "#758195"),
-        accent: Color(hex: "#e0a134"),
-        accentHover: Color(hex: "#f0b84a"),
-        live: Color(hex: "#45c46b"),
-        blackout: Color(hex: "#e34d4d"),
-        warning: Color(hex: "#f2c94c"),
-        selection: Color(hex: "#f0b84a").opacity(0.32),
-        controlBackground: Color(hex: "#151c29"),
-        inputBackground: Color(hex: "#0a0f17")
-    )
-
-    static let light = PandaTheme(
-        appBackground: Color(hex: "#eceef2"),
-        panelBackground: Color(hex: "#f7f7f5"),
-        panelSecondaryBackground: Color(hex: "#eeeeea"),
-        panelHeaderBackground: Color(hex: "#e4e6ea"),
-        canvasBackground: Color(hex: "#d8dbe1"),
-        border: Color(hex: "#c5c9d0"),
-        separator: Color(hex: "#d7d9dd"),
-        primaryText: Color(hex: "#20242b"),
-        secondaryText: Color(hex: "#525a66"),
-        mutedText: Color(hex: "#777f8c"),
-        accent: Color(hex: "#b87812"),
-        accentHover: Color(hex: "#d28d1d"),
-        live: Color(hex: "#168743"),
-        blackout: Color(hex: "#bd3131"),
-        warning: Color(hex: "#9a6a10"),
-        selection: Color(hex: "#d28d1d").opacity(0.24),
-        controlBackground: Color(hex: "#ffffff"),
-        inputBackground: Color(hex: "#fbfbfa")
-    )
+/// Brand and status colors. Chrome colors come from system semantics so
+/// light/dark mode always looks right; these cover what the system can't:
+/// output states and the PandaSlides amber identity.
+enum PandaColor {
+    /// Brand amber, matching the AccentColor asset.
+    static let amber = Color(hex: "#e0a134")
+    /// Live output indicator.
+    static let live = Color(hex: "#34b45f")
+    /// Blackout indicator.
+    static let blackout = Color(hex: "#e04d4d")
+    /// Queued-slide indicator.
+    static let queued = amber
 }
 
 extension Color {

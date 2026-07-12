@@ -1,49 +1,54 @@
 import AppKit
 import SwiftUI
 
+/// Renders a slide letterboxed inside whatever space it is given.
+/// Used for output windows, transport previews, and the editor canvas.
 struct SlideRendererView: View {
     var slide: Slide?
     var showSafeArea = false
-    var selectedElementID: String?
 
     var body: some View {
         GeometryReader { proxy in
             let canvasSize = slide?.design.canvasSize ?? .widescreen
-            let rect = fittedRect(container: proxy.size, aspectRatio: canvasSize.width / canvasSize.height)
+            let rect = CGRect.fitted(container: proxy.size, aspectRatio: canvasSize.width / canvasSize.height)
 
             ZStack {
                 if let slide {
                     SlideDesignRenderView(
                         slide: slide,
                         scale: rect.width / canvasSize.width,
-                        showSafeArea: showSafeArea,
-                        selectedElementID: selectedElementID
+                        showSafeArea: showSafeArea
                     )
                 } else {
                     Color.black
                 }
             }
             .frame(width: rect.width, height: rect.height)
-            .clipShape(Rectangle())
+            .clipped()
             .position(x: rect.midX, y: rect.midY)
         }
         .background(Color.black)
     }
+}
 
-    private func fittedRect(container: CGSize, aspectRatio: Double) -> CGRect {
-        guard container.width > 0, container.height > 0 else {
+extension CGRect {
+    /// The largest rect of the given aspect ratio centered in `container`.
+    static func fitted(container: CGSize, aspectRatio: Double, inset: Double = 0) -> CGRect {
+        let available = CGSize(
+            width: max(0, container.width - inset * 2),
+            height: max(0, container.height - inset * 2)
+        )
+        guard available.width > 0, available.height > 0 else {
             return .zero
         }
 
-        let containerRatio = container.width / container.height
         let width: Double
         let height: Double
-
-        if containerRatio > aspectRatio {
-            height = container.height
+        if available.width / available.height > aspectRatio {
+            height = available.height
             width = height * aspectRatio
         } else {
-            width = container.width
+            width = available.width
             height = width / aspectRatio
         }
 
@@ -56,11 +61,11 @@ struct SlideRendererView: View {
     }
 }
 
+/// Renders a slide's design at a fixed scale (canvas units × scale = points).
 struct SlideDesignRenderView: View {
     var slide: Slide
     var scale: Double
     var showSafeArea: Bool
-    var selectedElementID: String?
 
     var body: some View {
         let canvas = slide.design.canvasSize
@@ -68,23 +73,17 @@ struct SlideDesignRenderView: View {
         ZStack(alignment: .topLeading) {
             SlideBackgroundRenderView(background: slide.design.background, scale: scale)
 
-            ForEach(slide.design.elements.filter(\.visible).sorted(by: { $0.zIndex < $1.zIndex })) { element in
+            ForEach(slide.design.orderedElements.filter(\.visible)) { element in
                 SlideElementRenderView(element: element, scale: scale)
                     .frame(width: element.frame.width * scale, height: element.frame.height * scale)
-                    .position(x: element.frame.midX * scale, y: element.frame.midY * scale)
                     .rotationEffect(.degrees(element.rotation))
                     .opacity(element.opacity)
-                    .overlay {
-                        if selectedElementID == element.id {
-                            Rectangle()
-                                .stroke(Color(hex: "#e0a134"), style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-                        }
-                    }
+                    .position(x: element.frame.midX * scale, y: element.frame.midY * scale)
             }
 
             if showSafeArea && slide.design.safeAreaEnabled {
                 Rectangle()
-                    .stroke(Color.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [8, 8]))
+                    .stroke(Color.white.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [8, 8]))
                     .frame(width: (canvas.width - 180) * scale, height: (canvas.height - 150) * scale)
                     .position(x: canvas.width * scale / 2, y: canvas.height * scale / 2)
                     .allowsHitTesting(false)
@@ -185,16 +184,10 @@ struct TextElementRenderView: View {
                 .multilineTextAlignment(text.alignment.swiftUI)
                 .foregroundStyle(text.textColor.swiftUIColor)
                 .shadow(
-                    color: (text.shadow?.color.swiftUIColor ?? .clear),
+                    color: text.shadow?.color.swiftUIColor ?? .clear,
                     radius: (text.shadow?.radius ?? 0) * scale,
                     x: (text.shadow?.x ?? 0) * scale,
                     y: (text.shadow?.y ?? 0) * scale
-                )
-                .shadow(
-                    color: (text.outline?.color.swiftUIColor ?? .clear),
-                    radius: 0,
-                    x: (text.outline?.width ?? 0) * scale,
-                    y: 0
                 )
                 .padding(text.padding * scale)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: text.alignment.frameAlignment)
@@ -279,37 +272,6 @@ struct LowerThirdElementRenderView: View {
             }
             .padding(.horizontal, 28 * scale)
             .background(lowerThird.fill.swiftUIColor)
-        }
-    }
-}
-
-enum PandaImageLoader {
-    static func image(from media: SlideMedia) -> NSImage? {
-        if media.dataUrl.hasPrefix("data:") {
-            guard let commaIndex = media.dataUrl.firstIndex(of: ",") else {
-                return nil
-            }
-            let base64 = String(media.dataUrl[media.dataUrl.index(after: commaIndex)...])
-            guard let data = Data(base64Encoded: base64) else {
-                return nil
-            }
-            return NSImage(data: data)
-        }
-
-        if let url = URL(string: media.dataUrl), url.isFileURL {
-            return NSImage(contentsOf: url)
-        }
-
-        return NSImage(contentsOfFile: media.dataUrl)
-    }
-}
-
-extension TextAlignmentValue {
-    var frameAlignment: Alignment {
-        switch self {
-        case .left: .leading
-        case .center: .center
-        case .right: .trailing
         }
     }
 }

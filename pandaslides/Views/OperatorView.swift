@@ -1,131 +1,140 @@
 import SwiftUI
 
+/// The main window: rundown sidebar, slide canvas, inspector, and the
+/// transport bar pinned along the bottom.
 struct OperatorView: View {
     @EnvironmentObject private var store: WorkspaceStore
-    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var windows: WindowCoordinator
+    @AppStorage("inspectorVisible") private var isInspectorPresented = true
 
     var body: some View {
-        let theme = PandaTheme.current(for: colorScheme)
-
         VStack(spacing: 0) {
-            projectBar(theme: theme)
-
-            HStack(spacing: 0) {
+            NavigationSplitView {
                 RundownView()
-                    .frame(width: 286)
-                    .overlay(alignment: .trailing) {
-                        Rectangle().fill(theme.separator).frame(width: 1)
-                    }
-
+                    .navigationSplitViewColumnWidth(min: 248, ideal: 292, max: 400)
+            } detail: {
                 DesignCanvasView()
-                    .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
-
-                InspectorView()
-                    .frame(width: 340)
-                    .overlay(alignment: .leading) {
-                        Rectangle().fill(theme.separator).frame(width: 1)
+                    .inspector(isPresented: $isInspectorPresented) {
+                        InspectorView()
+                            .inspectorColumnWidth(min: 290, ideal: 324, max: 420)
                     }
             }
 
             TransportView()
-                .frame(height: 132)
         }
-        .background(theme.appBackground)
+        .navigationTitle(Binding(
+            get: { store.project.name },
+            set: { store.updateProjectName($0) }
+        ))
+        .navigationSubtitle(store.currentFileURL?.lastPathComponent ?? "Not saved yet")
+        .toolbar {
+            toolbarContent
+        }
+        .frame(minWidth: 1080, minHeight: 700)
+        .background(WindowAccessor { window in
+            windows.adoptMainWindow(window)
+        })
+        .onChange(of: store.hasUnsavedChanges) { _, dirty in
+            windows.mainWindow?.isDocumentEdited = dirty
+        }
+        .onChange(of: store.currentFileURL) { _, url in
+            windows.mainWindow?.representedURL = url
+        }
         .sheet(isPresented: $store.isStartPanelPresented) {
             StartPanelView()
-                .environmentObject(store)
+        }
+        .sheet(isPresented: $store.isSongImportPresented) {
+            SongImportSheet()
+        }
+        .alert(
+            "Save changes to \u{201C}\(store.project.name)\u{201D}?",
+            isPresented: Binding(
+                get: { store.pendingAction != nil },
+                set: { if !$0 { store.pendingAction = nil } }
+            )
+        ) {
+            Button("Save") { store.confirmPendingActionSaving() }
+            Button("Don\u{2019}t Save", role: .destructive) { store.confirmPendingActionDiscarding() }
+            Button("Cancel", role: .cancel) { store.pendingAction = nil }
+        } message: {
+            Text("Your changes will be lost if you don\u{2019}t save them.")
         }
         .alert("PandaSlides", isPresented: Binding(
             get: { store.errorMessage != nil },
-            set: { isPresented in
-                if !isPresented {
-                    store.errorMessage = nil
-                }
-            }
+            set: { if !$0 { store.errorMessage = nil } }
         )) {
-            Button("OK", role: .cancel) {
-                store.errorMessage = nil
-            }
+            Button("OK", role: .cancel) { store.errorMessage = nil }
         } message: {
             Text(store.errorMessage ?? "")
         }
     }
 
-    private func projectBar(theme: PandaTheme) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: "play.rectangle.on.rectangle")
-                .foregroundStyle(theme.accent)
-                .font(.system(size: 18, weight: .semibold))
-
-            TextField("Project Name", text: Binding(
-                get: { store.project.name },
-                set: { store.updateProjectName($0) }
-            ))
-            .textFieldStyle(.plain)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(theme.primaryText)
-            .frame(minWidth: 180, maxWidth: 320)
-
-            if store.hasUnsavedChanges {
-                Text("Edited")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(theme.warning)
-            }
-
-            Text(store.currentFileURL?.lastPathComponent ?? "Unsaved project")
-                .font(.system(size: 11))
-                .foregroundStyle(theme.mutedText)
-                .lineLimit(1)
-
-            Spacer()
-
-            Button {
-                store.showStartPanel()
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItemGroup {
+            Menu {
+                Button("Text", systemImage: "textformat") { store.addTextLayer() }
+                Button("Lyric", systemImage: "music.note") { store.addTextLayer(kind: .songLyricText) }
+                Button("Scripture", systemImage: "text.quote") { store.addTextLayer(kind: .scriptureText) }
+                Button("Shape", systemImage: "rectangle") { store.addShapeLayer() }
+                Button("Lower Third", systemImage: "rectangle.bottomthird.inset.filled") { store.addLowerThirdLayer() }
+                Button("Image\u{2026}", systemImage: "photo") { store.addImageLayerWithPanel() }
+                Divider()
+                Button("Background Image\u{2026}", systemImage: "photo.on.rectangle") { store.setBackgroundImageWithPanel() }
             } label: {
-                Label("New", systemImage: "doc.badge.plus")
+                Label("Insert", systemImage: "plus")
             }
-
-            Button {
-                store.openProjectWithPanel()
-            } label: {
-                Label("Open", systemImage: "folder")
-            }
-
-            Button {
-                store.saveProject()
-            } label: {
-                Label("Save", systemImage: "square.and.arrow.down")
-            }
-
-            outputStateBadge(theme: theme)
+            .disabled(store.selectedSlide == nil)
+            .help("Insert a layer on the current slide")
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(theme.panelHeaderBackground)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(theme.separator).frame(height: 1)
+
+        ToolbarItemGroup {
+            OutputModeBadge(mode: store.outputMode)
+
+            Button {
+                windows.toggleDisplayWindow(store: store)
+            } label: {
+                Label("Display", systemImage: windows.isDisplayWindowOpen ? "tv.fill" : "tv")
+            }
+            .help(windows.isDisplayWindowOpen ? "Close the display window" : "Open the display window")
+
+            Button {
+                windows.toggleStageWindow(store: store)
+            } label: {
+                Label("Stage Monitor", systemImage: windows.isStageWindowOpen ? "person.crop.rectangle.fill" : "person.crop.rectangle")
+            }
+            .help(windows.isStageWindowOpen ? "Close the stage monitor" : "Open the stage monitor")
+
+            Button {
+                isInspectorPresented.toggle()
+            } label: {
+                Label("Inspector", systemImage: "sidebar.trailing")
+            }
+            .help(isInspectorPresented ? "Hide the inspector" : "Show the inspector")
         }
     }
+}
 
-    private func outputStateBadge(theme: PandaTheme) -> some View {
-        let color: Color
-        switch store.outputMode {
-        case .live:
-            color = theme.live
-        case .blackout:
-            color = theme.blackout
-        case .logo:
-            color = theme.accent
-        }
+/// Compact pill showing what the audience currently sees.
+struct OutputModeBadge: View {
+    var mode: OutputMode
 
-        return Text(store.outputMode.title.uppercased())
+    var body: some View {
+        Text(mode.title.uppercased())
             .font(.system(size: 10, weight: .heavy))
+            .kerning(0.6)
             .foregroundStyle(.white)
             .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(color)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .padding(.vertical, 4)
+            .background(color, in: Capsule())
+            .help("Current output state")
+    }
+
+    private var color: Color {
+        switch mode {
+        case .live: PandaColor.live
+        case .blackout: PandaColor.blackout
+        case .logo: PandaColor.amber
+        }
     }
 }

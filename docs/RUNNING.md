@@ -34,10 +34,13 @@ The shared scheme runs the unit tests by default. The UI test target is kept in 
 
 ## App entry point
 
-The app starts in `pandaslides/pandaslidesApp.swift`, creates the shared `WorkspaceStore`, and opens the main `OperatorView`. The main interface is split into:
+The app starts in `pandaslides/pandaslidesApp.swift`, creates the shared `WorkspaceStore`, and opens the main `OperatorView` — a `NavigationSplitView` with the rundown sidebar, the canvas, an inspector, and the transport bar. The main pieces are:
 
-- `RundownView` for sections and slides
+- `RundownView` for sections and slides (sidebar)
 - `DesignCanvasView` for the editable slide canvas
 - `InspectorView` for slide, background, and layer properties
 - `TransportView` for queued/live output controls
 - `WindowCoordinator` for display and stage monitor windows
+- `TransportKeyMonitor` for the bare-key live shortcuts (Space, arrows, B, L)
+
+State changes flow through `WorkspaceStore` (split across `WorkspaceStore.swift`, `+Editing`, and `+Files`); every project mutation goes through `editProject`, which snapshots undo state and repairs the selection.

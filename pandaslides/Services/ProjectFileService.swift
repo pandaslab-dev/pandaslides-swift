@@ -32,13 +32,18 @@ enum ProjectFileService {
             throw ProjectFileError.unableToRead
         }
 
+        return try project(from: data)
+    }
+
+    static func project(from data: Data) throws -> PandaProject {
         let decoder = makeDecoder()
 
-        if let project = try? decoder.decode(PandaProject.self, from: data), !project.serviceItems.isEmpty {
+        if let project = try? decoder.decode(PandaProject.self, from: data) {
             return ProjectNormalizer.normalized(project)
         }
 
-        if let legacy = try? decoder.decode(LegacyPandaSlidesDocument.self, from: data) {
+        if let legacy = try? decoder.decode(LegacyPandaSlidesDocument.self, from: data),
+           legacy.serviceItems != nil || legacy.slides != nil || legacy.name != nil || legacy.title != nil {
             return ProjectNormalizer.project(from: legacy)
         }
 
@@ -104,7 +109,7 @@ extension NSOpenPanel {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.title = "Open PandaSlides Project"
+        panel.message = "Choose a PandaSlides project to open."
         return panel
     }
 
@@ -114,7 +119,7 @@ extension NSOpenPanel {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.title = "Choose Image"
+        panel.message = "Choose an image."
         return panel
     }
 }
@@ -124,10 +129,11 @@ extension NSSavePanel {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [ProjectFileService.projectType]
         panel.canCreateDirectories = true
+        panel.isExtensionHidden = false
         panel.nameFieldStringValue = defaultName.hasSuffix(".\(ProjectFileService.fileExtension)")
             ? defaultName
             : "\(defaultName).\(ProjectFileService.fileExtension)"
-        panel.title = "Save PandaSlides Project"
+        panel.message = "Save your PandaSlides project."
         return panel
     }
 }

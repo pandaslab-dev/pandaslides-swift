@@ -1,133 +1,116 @@
 import SwiftUI
 
+/// Stage monitor for people on platform: current output, what's next,
+/// section context, slide count, and a large clock.
 struct StageOutputView: View {
     @EnvironmentObject private var store: WorkspaceStore
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let theme = PandaTheme.current(for: colorScheme)
-
-        TimelineView(.periodic(from: Date(), by: 1)) { timeline in
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
             VStack(spacing: 0) {
-                stageHeader(date: timeline.date, theme: theme)
+                header(date: timeline.date)
+                Divider()
 
                 HStack(spacing: 0) {
-                    currentPanel(theme: theme)
-                    nextPanel(theme: theme)
+                    currentPanel
+                    Divider()
+                    nextPanel
                 }
             }
-            .background(theme.appBackground)
+            .background(Color(nsColor: .windowBackgroundColor))
         }
     }
 
-    private func stageHeader(date: Date, theme: PandaTheme) -> some View {
-        HStack(spacing: 12) {
-            outputModeBadge(theme: theme)
+    private func header(date: Date) -> some View {
+        HStack(spacing: 14) {
+            OutputModeBadge(mode: store.outputMode)
+                .scaleEffect(1.25, anchor: .leading)
 
             Text(currentSectionTitle)
                 .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(theme.primaryText)
                 .lineLimit(1)
 
             Spacer()
 
             Text(slideCountText)
                 .font(.system(size: 20, weight: .medium, design: .monospaced))
-                .foregroundStyle(theme.secondaryText)
+                .foregroundStyle(.secondary)
 
             Text(date, format: .dateTime.hour().minute().second())
                 .font(.system(size: 34, weight: .bold, design: .monospaced))
-                .foregroundStyle(theme.primaryText)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .background(theme.panelHeaderBackground)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(theme.separator).frame(height: 1)
-        }
+        .background(.bar)
     }
 
-    private func currentPanel(theme: PandaTheme) -> some View {
+    private var currentPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("CURRENT")
+            Label("Current", systemImage: "dot.radiowaves.left.and.right")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(theme.live)
+                .foregroundStyle(PandaColor.live)
+                .labelStyle(.titleAndIcon)
 
             SlideRendererView(slide: store.outputMode == .live ? store.liveSlide : nil)
-                .frame(minHeight: 230)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(maxHeight: 300)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 8).strokeBorder(.separator)
                 }
 
             Text(currentStageText)
-                .font(.system(size: 44, weight: .bold))
-                .foregroundStyle(theme.primaryText)
-                .lineSpacing(7)
-                .minimumScaleFactor(0.52)
+                .font(.system(size: 42, weight: .bold))
+                .lineSpacing(6)
+                .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(18)
+        .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(theme.panelBackground)
     }
 
-    private func nextPanel(theme: PandaTheme) -> some View {
+    private var nextPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("NEXT")
+                Label("Next", systemImage: "arrow.turn.down.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(theme.accent)
+                    .foregroundStyle(PandaColor.queued)
+
                 Spacer()
-                Text(store.queuedSlide?.title ?? "")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(theme.secondaryText)
+
+                Text(store.nextSlide?.title ?? "")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
 
             SlideRendererView(slide: store.nextSlide)
-                .frame(height: 185)
+                .aspectRatio(16 / 9, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 8).strokeBorder(.separator)
                 }
 
             Text(nextStageText)
-                .font(.system(size: 31, weight: .semibold))
-                .foregroundStyle(theme.secondaryText)
-                .lineSpacing(5)
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .lineSpacing(4)
                 .minimumScaleFactor(0.55)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(18)
-        .frame(width: 390)
+        .padding(20)
+        .frame(width: 380)
         .frame(maxHeight: .infinity)
-        .background(theme.panelSecondaryBackground)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(theme.separator).frame(width: 1)
-        }
-    }
-
-    private func outputModeBadge(theme: PandaTheme) -> some View {
-        let color: Color = switch store.outputMode {
-        case .live: theme.live
-        case .blackout: theme.blackout
-        case .logo: theme.accent
-        }
-
-        return Text(store.outputMode.title.uppercased())
-            .font(.system(size: 13, weight: .heavy))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(color)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
+        .background(Color(nsColor: .underPageBackgroundColor))
     }
 
     private var currentStageText: String {
         switch store.outputMode {
         case .live:
-            return store.liveSlide?.body.isEmpty == false ? store.liveSlide?.body ?? "" : store.liveSlide?.title ?? "No live slide"
+            guard let liveSlide = store.liveSlide else {
+                return "No live slide"
+            }
+            return liveSlide.body.isEmpty ? liveSlide.title : liveSlide.body
         case .blackout:
             return "BLACKOUT"
         case .logo:
@@ -136,7 +119,10 @@ struct StageOutputView: View {
     }
 
     private var nextStageText: String {
-        store.nextSlide?.body.isEmpty == false ? store.nextSlide?.body ?? "" : store.nextSlide?.title ?? "No next slide"
+        guard let nextSlide = store.nextSlide else {
+            return "End of rundown"
+        }
+        return nextSlide.body.isEmpty ? nextSlide.title : nextSlide.body
     }
 
     private var currentSectionTitle: String {
@@ -150,7 +136,7 @@ struct StageOutputView: View {
     private var slideCountText: String {
         guard let liveSlideID = store.liveSlideID,
               let index = store.flattenedSlides.firstIndex(where: { $0.slide.id == liveSlideID }) else {
-            return "0 / \(store.flattenedSlides.count)"
+            return "\u{2013} / \(store.flattenedSlides.count)"
         }
         return "\(index + 1) / \(store.flattenedSlides.count)"
     }

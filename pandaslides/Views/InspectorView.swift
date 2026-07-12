@@ -1,150 +1,101 @@
 import SwiftUI
 
+/// Right-hand inspector: slide, background, layer stack, and properties
+/// for the selected layer.
 struct InspectorView: View {
     @EnvironmentObject private var store: WorkspaceStore
-    @Environment(\.colorScheme) private var colorScheme
-
-    private let fontFamilies = ["Avenir Next", "Helvetica Neue", "SF Pro Display", "Georgia", "Menlo"]
 
     var body: some View {
-        let theme = PandaTheme.current(for: colorScheme)
-
-        VStack(spacing: 0) {
-            HStack {
-                Text("Inspector")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(theme.primaryText)
-                Spacer()
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(theme.panelHeaderBackground)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(theme.separator).frame(height: 1)
-            }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    slideSection(theme: theme)
-                    backgroundSection(theme: theme)
-                    LayerListView()
-                    layerSection(theme: theme)
+        Form {
+            if store.selectedSlide != nil {
+                slideSection
+                backgroundSection
+                LayerListSection()
+                layerSections
+            } else {
+                Section {
+                    Text("Select a slide to edit its design.")
+                        .foregroundStyle(.secondary)
                 }
-                .padding(14)
             }
-            .background(theme.panelBackground)
         }
+        .formStyle(.grouped)
     }
 
-    private func slideSection(theme: PandaTheme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            inspectorHeader("Slide")
+    // MARK: - Slide
 
+    private var slideSection: some View {
+        Section("Slide") {
             TextField("Title", text: Binding(
                 get: { store.selectedSlide?.title ?? "" },
-                set: { newValue in
-                    store.updateSelectedSlide { slide in
-                        slide.title = newValue
-                        if let titleIndex = slide.design.elements.firstIndex(where: { $0.name.lowercased().contains("title") && $0.text != nil }) {
-                            slide.design.elements[titleIndex].text?.text = newValue
-                        }
-                    }
-                }
+                set: { store.renameSelectedSlide($0) }
             ))
-
-            TextEditor(text: Binding(
-                get: { store.selectedSlide?.body ?? "" },
-                set: { newValue in
-                    store.updateSelectedSlide { slide in
-                        slide.body = newValue
-                        if let textIndex = slide.design.elements.firstIndex(where: { $0.kind == .songLyricText || $0.kind == .scriptureText || $0.name.lowercased().contains("body") }) {
-                            slide.design.elements[textIndex].text?.text = newValue
-                        }
-                    }
-                }
-            ))
-            .frame(minHeight: 72)
-            .scrollContentBackground(.hidden)
-            .background(theme.inputBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .onSubmit {
+                store.endContinuousEdit()
+            }
 
             Picker("Template", selection: Binding(
-                get: { store.selectedSlide?.design.themeId ?? "centerLyric" },
+                get: { store.selectedSlide?.design.themeId ?? "" },
                 set: { store.applyTemplateToSelectedSlide($0) }
             )) {
+                if currentTemplateID.isEmpty {
+                    Text("Custom").tag("")
+                }
                 ForEach(ProjectTemplates.templates) { template in
                     Text(template.name).tag(template.id)
                 }
             }
         }
-        .textFieldStyle(.roundedBorder)
-        .inspectorBlock(theme: theme)
     }
 
-    private func backgroundSection(theme: PandaTheme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            inspectorHeader("Background")
+    private var currentTemplateID: String {
+        store.selectedSlide?.design.themeId ?? ""
+    }
 
-            Picker("Type", selection: Binding(
+    // MARK: - Background
+
+    private var backgroundSection: some View {
+        Section("Background") {
+            Picker("Style", selection: Binding(
                 get: { store.selectedSlide?.design.background.kind ?? .solid },
                 set: { kind in
                     store.updateSelectedSlide { slide in
                         slide.design.background.kind = kind
                         if kind == .gradient, slide.design.background.gradient == nil {
-                            slide.design.background.gradient = GradientBackground(startColor: .darkCanvas, endColor: .charcoal, direction: .diagonal)
+                            slide.design.background.gradient = GradientBackground(
+                                startColor: .darkCanvas,
+                                endColor: .charcoal,
+                                direction: .diagonal
+                            )
                         }
                     }
                 }
             )) {
                 ForEach(SlideBackgroundKind.allCases) { kind in
-                    Text(kind.rawValue.capitalized).tag(kind)
+                    Text(kind.title).tag(kind)
                 }
             }
 
-            ColorPicker("Solid", selection: Binding(
-                get: { store.selectedSlide?.design.background.solidColor.swiftUIColor ?? .black },
-                set: { color in
-                    store.updateSelectedSlide { slide in
-                        slide.design.background.solidColor = RGBAColor(color: color)
-                        if slide.design.background.kind == .solid {
-                            slide.design.background.gradient = nil
-                        }
-                    }
-                }
-            ))
-
-            if store.selectedSlide?.design.background.kind == .gradient {
-                ColorPicker("Start", selection: Binding(
-                    get: { store.selectedSlide?.design.background.gradient?.startColor.swiftUIColor ?? .black },
-                    set: { color in
-                        store.updateSelectedSlide { slide in
-                            if slide.design.background.gradient == nil {
-                                slide.design.background.gradient = GradientBackground(startColor: .darkCanvas, endColor: .charcoal, direction: .diagonal)
-                            }
-                            slide.design.background.gradient?.startColor = RGBAColor(color: color)
-                        }
-                    }
+            switch store.selectedSlide?.design.background.kind {
+            case .solid:
+                ColorPicker("Color", selection: backgroundColorBinding(
+                    get: { $0.solidColor },
+                    set: { $0.solidColor = $1 }
                 ))
 
-                ColorPicker("End", selection: Binding(
-                    get: { store.selectedSlide?.design.background.gradient?.endColor.swiftUIColor ?? .black },
-                    set: { color in
-                        store.updateSelectedSlide { slide in
-                            if slide.design.background.gradient == nil {
-                                slide.design.background.gradient = GradientBackground(startColor: .darkCanvas, endColor: .charcoal, direction: .diagonal)
-                            }
-                            slide.design.background.gradient?.endColor = RGBAColor(color: color)
-                        }
-                    }
+            case .gradient:
+                ColorPicker("Start", selection: backgroundColorBinding(
+                    get: { $0.gradient?.startColor ?? .darkCanvas },
+                    set: { $0.gradient?.startColor = $1 }
                 ))
-
+                ColorPicker("End", selection: backgroundColorBinding(
+                    get: { $0.gradient?.endColor ?? .charcoal },
+                    set: { $0.gradient?.endColor = $1 }
+                ))
                 Picker("Direction", selection: Binding(
                     get: { store.selectedSlide?.design.background.gradient?.direction ?? .diagonal },
                     set: { direction in
                         store.updateSelectedSlide { slide in
-                            if slide.design.background.gradient == nil {
-                                slide.design.background.gradient = GradientBackground(startColor: .darkCanvas, endColor: .charcoal, direction: direction)
-                            }
                             slide.design.background.gradient?.direction = direction
                         }
                     }
@@ -153,307 +104,385 @@ struct InspectorView: View {
                         Text(direction.title).tag(direction)
                     }
                 }
-            }
 
-            HStack {
-                Text("Dim")
-                Slider(value: Binding(
-                    get: { store.selectedSlide?.design.background.dimAmount ?? 0 },
-                    set: { value in
-                        store.updateSelectedSlide { slide in
-                            slide.design.background.dimAmount = value
-                        }
+            case .image:
+                LabeledContent("Image") {
+                    Button(store.selectedSlide?.design.background.image == nil ? "Choose\u{2026}" : "Replace\u{2026}") {
+                        store.setBackgroundImageWithPanel()
                     }
-                ), in: 0...0.8)
+                }
+                sliderRow(
+                    "Blur",
+                    value: backgroundValueBinding(token: "background-blur", get: \.blurAmount, set: { $0.blurAmount = $1 }),
+                    in: 0...40,
+                    format: .number.precision(.fractionLength(0))
+                )
+
+            default:
+                EmptyView()
             }
 
-            Button {
-                store.setBackgroundImageWithPanel()
-            } label: {
-                Label("Choose Background Image", systemImage: "photo.on.rectangle")
-            }
+            sliderRow(
+                "Dim",
+                value: backgroundValueBinding(token: "background-dim", get: \.dimAmount, set: { $0.dimAmount = $1 }),
+                in: 0...0.8,
+                format: .percent.precision(.fractionLength(0))
+            )
         }
-        .inspectorBlock(theme: theme)
     }
 
-    private func layerSection(theme: PandaTheme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            inspectorHeader("Selected Layer")
-
-            if let element = store.selectedElement {
-                TextField("Name", text: Binding(
-                    get: { element.name },
-                    set: { value in
-                        store.updateSelectedElement { element in
-                            element.name = value
-                        }
-                    }
-                ))
-
-                frameControls(element: element)
-
-                HStack {
-                    Text("Opacity")
-                    Slider(value: Binding(
-                        get: { element.opacity },
-                        set: { value in
-                            store.updateSelectedElement { element in
-                                element.opacity = value
-                            }
-                        }
-                    ), in: 0...1)
+    private func backgroundColorBinding(
+        get: @escaping (SlideBackground) -> RGBAColor,
+        set: @escaping (inout SlideBackground, RGBAColor) -> Void
+    ) -> Binding<Color> {
+        Binding(
+            get: {
+                guard let background = store.selectedSlide?.design.background else {
+                    return .black
                 }
-
-                Toggle("Visible", isOn: Binding(
-                    get: { element.visible },
-                    set: { value in
-                        store.updateSelectedElement { element in
-                            element.visible = value
-                        }
-                    }
-                ))
-
-                Toggle("Locked", isOn: Binding(
-                    get: { element.locked },
-                    set: { value in
-                        store.updateSelectedElement { element in
-                            element.locked = value
-                        }
-                    }
-                ))
-
-                if let text = element.text {
-                    textControls(text: text, theme: theme)
+                return get(background).swiftUIColor
+            },
+            set: { color in
+                store.updateSelectedSlide(token: "background-color") { slide in
+                    set(&slide.design.background, RGBAColor(color: color))
                 }
-
-                if let shape = element.shape {
-                    shapeControls(shape: shape)
-                }
-            } else {
-                Text("Select a layer on the canvas or in the layer list.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(theme.mutedText)
             }
-        }
-        .textFieldStyle(.roundedBorder)
-        .inspectorBlock(theme: theme)
+        )
     }
 
-    private func frameControls(element: SlideElement) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
-            GridRow {
-                numericField("X", value: Binding(
-                    get: { element.frame.x },
-                    set: { value in store.updateSelectedElement { $0.frame.x = value } }
-                ))
-                numericField("Y", value: Binding(
-                    get: { element.frame.y },
-                    set: { value in store.updateSelectedElement { $0.frame.y = value } }
-                ))
+    private func backgroundValueBinding(
+        token: String,
+        get: @escaping (SlideBackground) -> Double,
+        set: @escaping (inout SlideBackground, Double) -> Void
+    ) -> Binding<Double> {
+        Binding(
+            get: { get(store.selectedSlide?.design.background ?? .minimalDark) },
+            set: { value in
+                store.updateSelectedSlide(token: token) { slide in
+                    set(&slide.design.background, value)
+                }
             }
-            GridRow {
-                numericField("W", value: Binding(
-                    get: { element.frame.width },
-                    set: { value in store.updateSelectedElement { $0.frame.width = max(80, value) } }
-                ))
-                numericField("H", value: Binding(
-                    get: { element.frame.height },
-                    set: { value in store.updateSelectedElement { $0.frame.height = max(48, value) } }
-                ))
+        )
+    }
+
+    // MARK: - Selected layer
+
+    @ViewBuilder
+    private var layerSections: some View {
+        if let element = store.selectedElement {
+            arrangeSection(element: element)
+
+            if let text = element.text {
+                textSection(element: element, text: text)
+            }
+
+            if let shape = element.shape {
+                shapeSection(element: element, shape: shape)
+            }
+
+            if let lowerThird = element.lowerThird {
+                lowerThirdSection(element: element, lowerThird: lowerThird)
+            }
+
+            if element.kind == .image {
+                imageSection(element: element)
             }
         }
     }
 
-    private func textControls(text: TextElementProperties, theme: PandaTheme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextEditor(text: Binding(
-                get: { text.text },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.text?.text = value
-                    }
-                }
+    private func arrangeSection(element: SlideElement) -> some View {
+        Section("Layer") {
+            TextField("Name", text: elementBinding(element: element, 
+                token: "element-name-\(element.id)",
+                get: { $0.name },
+                set: { $0.name = $1 }
             ))
-            .frame(minHeight: 92)
-            .scrollContentBackground(.hidden)
-            .background(theme.inputBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .onSubmit {
+                store.endContinuousEdit()
+            }
 
-            Picker("Font", selection: Binding(
-                get: { text.fontFamily },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.text?.fontFamily = value
-                    }
+            LabeledContent("Position") {
+                HStack(spacing: 6) {
+                    numericField("X", value: frameBinding(\.x, element: element))
+                    numericField("Y", value: frameBinding(\.y, element: element))
                 }
+            }
+
+            LabeledContent("Size") {
+                HStack(spacing: 6) {
+                    numericField("W", value: frameBinding(\.width, element: element, minimum: CanvasFrame.minWidth))
+                    numericField("H", value: frameBinding(\.height, element: element, minimum: CanvasFrame.minHeight))
+                }
+            }
+
+            sliderRow(
+                "Opacity",
+                value: elementBinding(element: element, token: "element-opacity-\(element.id)", get: { $0.opacity }, set: { $0.opacity = $1 }),
+                in: 0...1,
+                format: .percent.precision(.fractionLength(0))
+            )
+
+            Toggle("Visible", isOn: elementBinding(element: element, get: { $0.visible }, set: { $0.visible = $1 }))
+            Toggle("Locked", isOn: elementBinding(element: element, get: { $0.locked }, set: { $0.locked = $1 }))
+        }
+    }
+
+    private func textSection(element: SlideElement, text: TextElementProperties) -> some View {
+        Section("Text") {
+            TextEditor(text: elementBinding(element: element, 
+                token: "element-text-\(element.id)",
+                get: { $0.text?.text ?? "" },
+                set: { $0.text?.text = $1 }
+            ))
+            .font(.system(size: 12.5))
+            .frame(minHeight: 64, maxHeight: 120)
+            .scrollContentBackground(.hidden)
+            .padding(4)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6).strokeBorder(.separator)
+            }
+
+            Picker("Font", selection: elementBinding(element: element, 
+                get: { $0.text?.fontFamily ?? "" },
+                set: { $0.text?.fontFamily = $1 }
             )) {
-                ForEach(fontFamilies, id: \.self) { family in
+                ForEach(fontFamilies(including: text.fontFamily), id: \.self) { family in
                     Text(family).tag(family)
                 }
             }
 
-            Stepper(value: Binding(
-                get: { text.fontSize },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.text?.fontSize = value
-                    }
+            LabeledContent("Size") {
+                HStack(spacing: 6) {
+                    numericField("Size", value: elementBinding(element: element, 
+                        token: "element-fontsize-\(element.id)",
+                        get: { $0.text?.fontSize ?? 12 },
+                        set: { $0.text?.fontSize = max(8, $1) }
+                    ))
+                    Stepper(
+                        "",
+                        value: elementBinding(element: element, 
+                            token: "element-fontsize-\(element.id)",
+                            get: { $0.text?.fontSize ?? 12 },
+                            set: { $0.text?.fontSize = max(8, $1) }
+                        ),
+                        in: 8...300,
+                        step: 2
+                    )
+                    .labelsHidden()
                 }
-            ), in: 12...180, step: 2) {
-                Text("Size \(Int(text.fontSize))")
             }
 
-            Picker("Weight", selection: Binding(
-                get: { text.weight },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.text?.weight = value
-                    }
-                }
+            Picker("Weight", selection: elementBinding(element: element, 
+                get: { $0.text?.weight ?? .regular },
+                set: { $0.text?.weight = $1 }
             )) {
                 ForEach(TextFontWeight.allCases) { weight in
                     Text(weight.title).tag(weight)
                 }
             }
 
-            ColorPicker("Text Color", selection: Binding(
-                get: { text.textColor.swiftUIColor },
-                set: { color in
-                    store.updateSelectedElement { element in
-                        element.text?.textColor = RGBAColor(color: color)
-                    }
-                }
+            ColorPicker("Color", selection: elementBinding(element: element, 
+                token: "element-textcolor-\(element.id)",
+                get: { $0.text?.textColor.swiftUIColor ?? .white },
+                set: { $0.text?.textColor = RGBAColor(color: $1) }
             ))
 
-            HStack(spacing: 6) {
-                alignmentButton(.left, icon: "text.alignleft", current: text.alignment, theme: theme)
-                alignmentButton(.center, icon: "text.aligncenter", current: text.alignment, theme: theme)
-                alignmentButton(.right, icon: "text.alignright", current: text.alignment, theme: theme)
-            }
-
-            HStack {
-                Text("Line")
-                Slider(value: Binding(
-                    get: { text.lineHeight },
-                    set: { value in
-                        store.updateSelectedElement { element in
-                            element.text?.lineHeight = value
-                        }
-                    }
-                ), in: 0.85...1.8)
-            }
-
-            HStack {
-                Text("Tracking")
-                Slider(value: Binding(
-                    get: { text.characterSpacing },
-                    set: { value in
-                        store.updateSelectedElement { element in
-                            element.text?.characterSpacing = value
-                        }
-                    }
-                ), in: -3...12)
-            }
-
-            Toggle("Uppercase", isOn: Binding(
-                get: { text.uppercase },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.text?.uppercase = value
-                    }
+            Picker("Alignment", selection: elementBinding(element: element, 
+                get: { $0.text?.alignment ?? .center },
+                set: { $0.text?.alignment = $1 }
+            )) {
+                ForEach(TextAlignmentValue.allCases) { alignment in
+                    Image(systemName: alignment.iconName).tag(alignment)
                 }
+            }
+            .pickerStyle(.segmented)
+
+            sliderRow(
+                "Line",
+                value: elementBinding(element: element, 
+                    token: "element-lineheight-\(element.id)",
+                    get: { $0.text?.lineHeight ?? 1 },
+                    set: { $0.text?.lineHeight = $1 }
+                ),
+                in: 0.85...1.8,
+                format: .number.precision(.fractionLength(2))
+            )
+
+            sliderRow(
+                "Tracking",
+                value: elementBinding(element: element, 
+                    token: "element-tracking-\(element.id)",
+                    get: { $0.text?.characterSpacing ?? 0 },
+                    set: { $0.text?.characterSpacing = $1 }
+                ),
+                in: -3...12,
+                format: .number.precision(.fractionLength(1))
+            )
+
+            Toggle("Uppercase", isOn: elementBinding(element: element, 
+                get: { $0.text?.uppercase ?? false },
+                set: { $0.text?.uppercase = $1 }
             ))
 
-            Toggle("Shadow", isOn: Binding(
-                get: { text.shadow != nil },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.text?.shadow = value ? .soft : nil
-                    }
-                }
+            Toggle("Shadow", isOn: elementBinding(element: element, 
+                get: { $0.text?.shadow != nil },
+                set: { $0.text?.shadow = $1 ? .soft : nil }
             ))
         }
     }
 
-    private func shapeControls(shape: ShapeProperties) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("Shape", selection: Binding(
-                get: { shape.kind },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.shape?.kind = value
-                    }
-                }
+    private func shapeSection(element: SlideElement, shape: ShapeProperties) -> some View {
+        Section("Shape") {
+            Picker("Kind", selection: elementBinding(element: element, 
+                get: { $0.shape?.kind ?? .rectangle },
+                set: { $0.shape?.kind = $1 }
             )) {
                 ForEach(ShapeKind.allCases) { kind in
-                    Text(kind.rawValue.capitalized).tag(kind)
+                    Text(kind.title).tag(kind)
                 }
             }
 
-            ColorPicker("Fill", selection: Binding(
-                get: { shape.fill.swiftUIColor },
-                set: { color in
-                    store.updateSelectedElement { element in
-                        element.shape?.fill = RGBAColor(color: color)
-                    }
-                }
+            ColorPicker("Fill", selection: elementBinding(element: element, 
+                token: "element-fill-\(element.id)",
+                get: { $0.shape?.fill.swiftUIColor ?? .black },
+                set: { $0.shape?.fill = RGBAColor(color: $1) }
             ))
 
-            Stepper(value: Binding(
-                get: { shape.cornerRadius },
-                set: { value in
-                    store.updateSelectedElement { element in
-                        element.shape?.cornerRadius = value
-                    }
+            sliderRow(
+                "Radius",
+                value: elementBinding(element: element, 
+                    token: "element-radius-\(element.id)",
+                    get: { $0.shape?.cornerRadius ?? 0 },
+                    set: { $0.shape?.cornerRadius = $1 }
+                ),
+                in: 0...120,
+                format: .number.precision(.fractionLength(0))
+            )
+        }
+    }
+
+    private func lowerThirdSection(element: SlideElement, lowerThird: LowerThirdProperties) -> some View {
+        Section("Lower Third") {
+            TextField("Title", text: elementBinding(element: element, 
+                token: "element-lt-title-\(element.id)",
+                get: { $0.lowerThird?.title ?? "" },
+                set: { $0.lowerThird?.title = $1 }
+            ))
+            TextField("Subtitle", text: elementBinding(element: element, 
+                token: "element-lt-subtitle-\(element.id)",
+                get: { $0.lowerThird?.subtitle ?? "" },
+                set: { $0.lowerThird?.subtitle = $1 }
+            ))
+            ColorPicker("Fill", selection: elementBinding(element: element, 
+                token: "element-lt-fill-\(element.id)",
+                get: { $0.lowerThird?.fill.swiftUIColor ?? .black },
+                set: { $0.lowerThird?.fill = RGBAColor(color: $1) }
+            ))
+            ColorPicker("Accent", selection: elementBinding(element: element, 
+                token: "element-lt-accent-\(element.id)",
+                get: { $0.lowerThird?.accent.swiftUIColor ?? .orange },
+                set: { $0.lowerThird?.accent = RGBAColor(color: $1) }
+            ))
+        }
+    }
+
+    private func imageSection(element: SlideElement) -> some View {
+        Section("Image") {
+            LabeledContent(element.image?.name ?? "No image") {
+                Button("Replace\u{2026}") {
+                    replaceImage(for: element)
                 }
-            ), in: 0...80, step: 2) {
-                Text("Radius \(Int(shape.cornerRadius))")
             }
         }
     }
 
-    private func alignmentButton(_ alignment: TextAlignmentValue, icon: String, current: TextAlignmentValue, theme: PandaTheme) -> some View {
-        Button {
-            store.updateSelectedElement { element in
-                element.text?.alignment = alignment
-            }
-        } label: {
-            Image(systemName: icon)
-                .frame(width: 28, height: 22)
+    private func replaceImage(for element: SlideElement) {
+        let panel = NSOpenPanel.pandaImageOpenPanel()
+        guard panel.runModal() == .OK, let url = panel.url else {
+            return
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .background(current == alignment ? theme.accent.opacity(0.22) : Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: 5))
+        do {
+            let media = try ProjectFileService.media(from: url)
+            store.updateElement(element.id) { element in
+                element.image = media
+                element.name = media.name
+            }
+        } catch {
+            store.errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Binding helpers
+
+    private func elementBinding<Value>(
+        element: SlideElement,
+        token: String? = nil,
+        get: @escaping (SlideElement) -> Value,
+        set: @escaping (inout SlideElement, Value) -> Void
+    ) -> Binding<Value> where Value: Equatable {
+        Binding(
+            // Falls back to the captured element if selection clears mid-update.
+            get: { get(store.selectedElement ?? element) },
+            set: { value in
+                store.updateElement(element.id, token: token) { element in
+                    set(&element, value)
+                }
+            }
+        )
+    }
+
+    private func frameBinding(
+        _ keyPath: WritableKeyPath<CanvasFrame, Double>,
+        element: SlideElement,
+        minimum: Double = -10_000
+    ) -> Binding<Double> {
+        Binding(
+            get: { store.selectedElement?.frame[keyPath: keyPath] ?? 0 },
+            set: { value in
+                store.updateElement(element.id, token: "element-frame-\(element.id)") { element in
+                    element.frame[keyPath: keyPath] = max(minimum, value)
+                }
+            }
+        )
     }
 
     private func numericField(_ label: String, value: Binding<Double>) -> some View {
-        HStack(spacing: 4) {
-            Text(label)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.secondary)
-                .frame(width: 14, alignment: .leading)
-            TextField(label, value: value, format: .number.precision(.fractionLength(0)))
-                .frame(width: 82)
+        TextField(label, value: value, format: .number.precision(.fractionLength(0)))
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .frame(width: 58)
+            .onSubmit {
+                store.endContinuousEdit()
+            }
+    }
+
+    private func sliderRow<F: FormatStyle>(
+        _ label: String,
+        value: Binding<Double>,
+        in range: ClosedRange<Double>,
+        format: F
+    ) -> some View where F.FormatInput == Double, F.FormatOutput == String {
+        LabeledContent(label) {
+            HStack(spacing: 8) {
+                Slider(value: value, in: range) { editing in
+                    if !editing {
+                        store.endContinuousEdit()
+                    }
+                }
+                Text(format.format(value.wrappedValue))
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 38, alignment: .trailing)
+            }
         }
     }
 
-    private func inspectorHeader(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.secondary)
-    }
-}
-
-private extension View {
-    func inspectorBlock(theme: PandaTheme) -> some View {
-        self
-            .padding(10)
-            .background(theme.panelSecondaryBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(theme.border.opacity(0.7), lineWidth: 1)
-            }
+    private func fontFamilies(including current: String) -> [String] {
+        var families = ["Avenir Next", "Helvetica Neue", "SF Pro Display", "Georgia", "Palatino", "Futura", "Menlo"]
+        if !current.isEmpty && !families.contains(current) {
+            families.insert(current, at: 0)
+        }
+        return families
     }
 }

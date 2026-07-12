@@ -15,14 +15,14 @@ I built PandaSlides because I wanted a local, fast version of my slide operator 
 
 ## Current features
 
-- Create, open, and save `.pandaslides` projects
-- Build a service rundown with sections and ordered slides
-- Edit a 1920 x 1080 slide canvas with text, lyric, image, and shape layers
+- Create, open, and save `.pandaslides` projects (double-clickable from the Finder)
+- Build a service rundown with sections and ordered slides, with drag reordering and thumbnails
+- Edit a 1920 x 1080 slide canvas with text, lyric, scripture, image, shape, and lower-third layers
 - Apply built-in templates for lyrics, scripture, sermons, welcomes, announcements, and closings
 - Paste song lyrics and split them into slide sections
-- Queue slides, send them live, move forward/back, blackout, and show a logo state
-- Open separate display and stage monitor windows
-- Undo/redo edits and reopen recent projects
+- Queue slides, send them live, move forward/back, blackout, and show a logo state — with bare-key shortcuts that never steal typing
+- Open a display window (full screen on a second display) and a stage monitor
+- Undo/redo with coalesced typing and drag gestures, and reopen recent projects
 
 ## What I learned
 

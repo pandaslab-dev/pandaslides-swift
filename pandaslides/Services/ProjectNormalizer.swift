@@ -1,6 +1,10 @@
 import Foundation
 
 enum ProjectNormalizer {
+    /// Repairs a project so array order is the source of truth: section and
+    /// slide `orderIndex` values match their positions, element z-indexes are
+    /// unique and compact, empty slides receive a default design, and each
+    /// slide's compatibility `body` reflects its visible text.
     static func normalized(_ project: PandaProject) -> PandaProject {
         var copy = project
         copy.schemaVersion = max(copy.schemaVersion, 2)
@@ -10,23 +14,7 @@ enum ProjectNormalizer {
                 var normalizedItem = item
                 normalizedItem.orderIndex = itemIndex
                 normalizedItem.slides = item.slides.enumerated().map { slideIndex, slide in
-                    var normalizedSlide = slide
-                    normalizedSlide.orderIndex = slideIndex
-                    if normalizedSlide.design.elements.isEmpty {
-                        let template = ProjectTemplates.defaultTemplate(for: item.type)
-                        normalizedSlide.design = ProjectTemplates.design(
-                            templateID: template,
-                            title: normalizedSlide.title,
-                            body: normalizedSlide.body,
-                            footer: normalizedSlide.footer,
-                            image: normalizedSlide.image
-                        )
-                    }
-                    normalizedSlide.body = compatibilityBody(for: normalizedSlide)
-                    if normalizedSlide.image == nil {
-                        normalizedSlide.image = normalizedSlide.design.background.image
-                    }
-                    return normalizedSlide
+                    normalized(slide, orderIndex: slideIndex, sectionType: item.type)
                 }
                 return normalizedItem
             }
@@ -37,6 +25,49 @@ enum ProjectNormalizer {
         var copy = normalized(project)
         copy.updatedAt = Date()
         return copy
+    }
+
+    static func normalized(_ slide: Slide, orderIndex: Int, sectionType: ServiceItemType) -> Slide {
+        var copy = slide
+        copy.orderIndex = orderIndex
+        if copy.design.elements.isEmpty {
+            copy.design = ProjectTemplates.design(
+                templateID: ProjectTemplates.defaultTemplate(for: sectionType),
+                title: copy.title,
+                body: copy.body,
+                footer: copy.footer,
+                image: copy.image
+            )
+        }
+        copy.design.elements = compactedZIndexes(copy.design.elements)
+        copy.body = compatibilityBody(for: copy)
+        if copy.image == nil {
+            copy.image = copy.design.background.image
+        }
+        return copy
+    }
+
+    /// Reassigns element z-indexes to 0...n-1 preserving paint order, so
+    /// forward/backward moves always have a well-defined neighbor.
+    static func compactedZIndexes(_ elements: [SlideElement]) -> [SlideElement] {
+        let paintOrder = elements
+            .enumerated()
+            .sorted { lhs, rhs in
+                lhs.element.zIndex == rhs.element.zIndex
+                    ? lhs.offset < rhs.offset
+                    : lhs.element.zIndex < rhs.element.zIndex
+            }
+
+        var byID: [String: Int] = [:]
+        for (newZ, entry) in paintOrder.enumerated() {
+            byID[entry.element.id] = newZ
+        }
+
+        return elements.map { element in
+            var copy = element
+            copy.zIndex = byID[element.id] ?? element.zIndex
+            return copy
+        }
     }
 
     static func project(from legacy: LegacyPandaSlidesDocument) -> PandaProject {
@@ -61,7 +92,9 @@ enum ProjectNormalizer {
             title: legacy.title ?? legacy.name ?? "Imported Slides",
             type: .custom,
             orderIndex: 0,
-            slides: slides.isEmpty ? [ProjectTemplates.slide(title: "Imported Slide", body: "", orderIndex: 0, templateID: "centerLyric")] : slides
+            slides: slides.isEmpty
+                ? [ProjectTemplates.slide(title: "Imported Slide", body: "", orderIndex: 0, templateID: "centerLyric")]
+                : slides
         )
 
         return normalized(
@@ -97,22 +130,28 @@ enum ProjectNormalizer {
         )
     }
 
+    /// A plain-text summary of the slide for rundown rows, stage monitor
+    /// text, and older readers of the file format.
     static func compatibilityBody(for slide: Slide) -> String {
-        let textElements = slide.design.elements
-            .filter { $0.visible }
-            .sorted { $0.zIndex < $1.zIndex }
-            .compactMap { element -> String? in
-                if let text = element.text?.text.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
-                    return text
-                }
-                if let lowerThird = element.lowerThird {
-                    return [lowerThird.title, lowerThird.subtitle]
-                        .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-                        .joined(separator: "\n")
-                }
-                return nil
-            }
+        if let primary = slide.design.primaryTextElement?.text?.text,
+           !primary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return primary
+        }
 
-        return textElements.first ?? slide.body
+        for element in slide.design.orderedElements where element.visible {
+            if let text = element.text?.text.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                return text
+            }
+            if let lowerThird = element.lowerThird {
+                let combined = [lowerThird.title, lowerThird.subtitle]
+                    .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                    .joined(separator: "\n")
+                if !combined.isEmpty {
+                    return combined
+                }
+            }
+        }
+
+        return slide.body
     }
 }

@@ -35,6 +35,12 @@ enum RecentProjectsStore {
         return items
     }
 
+    static func remove(path: String) -> [RecentProject] {
+        let items = load().filter { $0.path != path }
+        save(items)
+        return items
+    }
+
     static func clear() {
         UserDefaults.standard.removeObject(forKey: key)
     }

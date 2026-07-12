@@ -1,36 +1,25 @@
 import SwiftUI
 
-struct LayerListView: View {
+/// Layer stack for the selected slide, frontmost first.
+/// Rendered as a section inside the inspector form.
+struct LayerListSection: View {
     @EnvironmentObject private var store: WorkspaceStore
-    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let theme = PandaTheme.current(for: colorScheme)
-        let elements = store.selectedSlide?.design.elements.sorted { $0.zIndex > $1.zIndex } ?? []
+        Section("Layers") {
+            let elements = store.selectedSlide?.design.orderedElements.reversed() ?? []
 
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Layers")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(theme.secondaryText)
-                Spacer()
-                layerButton("Add Text", icon: "textformat") {
-                    store.addTextLayer()
-                }
-                layerButton("Add Shape", icon: "rectangle") {
-                    store.addShapeLayer()
+            if elements.isEmpty {
+                Text("No layers on this slide.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(elements)) { element in
+                    LayerRow(element: element, isSelected: store.selectedElementID == element.id)
                 }
             }
 
-            VStack(spacing: 1) {
-                ForEach(elements) { element in
-                    layerRow(element: element, theme: theme)
-                }
-            }
-            .background(theme.separator)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Button {
                     store.duplicateSelectedElement()
                 } label: {
@@ -48,81 +37,91 @@ struct LayerListView: View {
                 Spacer()
 
                 Button {
-                    store.bringSelectedElementForward()
+                    store.moveSelectedElement(forward: true)
                 } label: {
-                    Image(systemName: "arrow.up.to.line.compact")
+                    Image(systemName: "square.2.layers.3d.top.filled")
                 }
                 .help("Bring forward")
 
                 Button {
-                    store.sendSelectedElementBackward()
+                    store.moveSelectedElement(forward: false)
                 } label: {
-                    Image(systemName: "arrow.down.to.line.compact")
+                    Image(systemName: "square.2.layers.3d.bottom.filled")
                 }
                 .help("Send backward")
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderless)
             .controlSize(.small)
+            .disabled(store.selectedElement == nil)
         }
     }
+}
 
-    private func layerRow(element: SlideElement, theme: PandaTheme) -> some View {
-        let isSelected = store.selectedElementID == element.id
+private struct LayerRow: View {
+    @EnvironmentObject private var store: WorkspaceStore
+    var element: SlideElement
+    var isSelected: Bool
+    @State private var isHovered = false
 
-        return HStack(spacing: 8) {
-            Image(systemName: iconName(for: element.kind))
-                .frame(width: 18)
-                .foregroundStyle(isSelected ? theme.accent : theme.secondaryText)
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: iconName)
+                .font(.system(size: 11))
+                .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                .frame(width: 16)
 
             Text(element.name)
                 .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                 .lineLimit(1)
-                .foregroundStyle(theme.primaryText)
+                .foregroundStyle(element.visible ? .primary : .secondary)
 
-            Spacer()
+            Spacer(minLength: 4)
 
-            Button {
-                store.selectElement(element.id)
-                store.updateSelectedElement { element in
-                    element.visible.toggle()
+            if isHovered || !element.visible {
+                toggleButton(
+                    systemImage: element.visible ? "eye" : "eye.slash",
+                    help: element.visible ? "Hide layer" : "Show layer"
+                ) {
+                    store.updateElement(element.id) { $0.visible.toggle() }
                 }
-            } label: {
-                Image(systemName: element.visible ? "eye" : "eye.slash")
             }
-            .buttonStyle(.plain)
-            .help(element.visible ? "Hide layer" : "Show layer")
 
-            Button {
-                store.selectElement(element.id)
-                store.updateSelectedElement { element in
-                    element.locked.toggle()
+            if isHovered || element.locked {
+                toggleButton(
+                    systemImage: element.locked ? "lock.fill" : "lock.open",
+                    help: element.locked ? "Unlock layer" : "Lock layer"
+                ) {
+                    store.updateElement(element.id) { $0.locked.toggle() }
                 }
-            } label: {
-                Image(systemName: element.locked ? "lock" : "lock.open")
             }
-            .buttonStyle(.plain)
-            .help(element.locked ? "Unlock layer" : "Lock layer")
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(isSelected ? theme.selection : theme.panelSecondaryBackground)
+        .padding(.vertical, 3)
+        .padding(.horizontal, 6)
         .contentShape(Rectangle())
+        .background(
+            isSelected ? Color.accentColor.opacity(0.16) : .clear,
+            in: RoundedRectangle(cornerRadius: 5)
+        )
         .onTapGesture {
             store.selectElement(element.id)
         }
-    }
-
-    private func layerButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
+        .onHover { hovering in
+            isHovered = hovering
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .help(title)
     }
 
-    private func iconName(for kind: SlideElementKind) -> String {
-        switch kind {
+    private func toggleButton(systemImage: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 10.5))
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help(help)
+    }
+
+    private var iconName: String {
+        switch element.kind {
         case .text: "textformat"
         case .scriptureText: "text.quote"
         case .songLyricText: "music.note"

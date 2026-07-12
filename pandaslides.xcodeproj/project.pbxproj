@@ -29,9 +29,22 @@
 		BAC733A92FF848E700ABE4EA /* pandaslidesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = pandaslidesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		BAC733E02FF848E800ABE4EA /* Exceptions for "pandaslides" folder in "pandaslides" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = BAC7338D2FF848E500ABE4EA /* pandaslides */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		BAC733902FF848E500ABE4EA /* pandaslides */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				BAC733E02FF848E800ABE4EA /* Exceptions for "pandaslides" folder in "pandaslides" target */,
+			);
 			path = pandaslides;
 			sourceTree = "<group>";
 		};
@@ -400,6 +413,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = pandaslides/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PandaSlides;
 				INFOPLIST_KEY_CFBundleName = PandaSlides;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -428,6 +442,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = pandaslides/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PandaSlides;
 				INFOPLIST_KEY_CFBundleName = PandaSlides;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";

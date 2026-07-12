@@ -1,8 +1,11 @@
+import AppKit
 import SwiftUI
 
+/// The editable slide canvas. Elements can be selected, dragged with
+/// center snapping, resized from any corner, and text can be edited in
+/// place with a double-click.
 struct DesignCanvasView: View {
     @EnvironmentObject private var store: WorkspaceStore
-    @Environment(\.colorScheme) private var colorScheme
 
     @State private var dragStartFrame: CanvasFrame?
     @State private var resizeStartFrame: CanvasFrame?
@@ -11,324 +14,397 @@ struct DesignCanvasView: View {
     @State private var editingElementID: String?
 
     var body: some View {
-        let theme = PandaTheme.current(for: colorScheme)
-
         VStack(spacing: 0) {
-            canvasHeader(theme: theme)
-
-            GeometryReader { proxy in
-                let slide = store.selectedSlide
-                let canvasSize = slide?.design.canvasSize ?? .widescreen
-                let rect = fittedRect(container: proxy.size, aspectRatio: canvasSize.width / canvasSize.height)
-                let scale = rect.width / canvasSize.width
-
-                ZStack {
-                    theme.canvasBackground
-
-                    SlideRendererView(
-                        slide: slide,
-                        showSafeArea: true,
-                        selectedElementID: store.selectedElementID
-                    )
-                    .frame(width: rect.width, height: rect.height)
-                    .position(x: rect.midX, y: rect.midY)
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0.45 : 0.18), radius: 18, x: 0, y: 10)
-
-                    if let slide {
-                        interactiveOverlay(slide: slide, rect: rect, scale: scale, theme: theme)
-                    } else {
-                        emptyCanvasState(theme: theme)
-                    }
-                }
-            }
+            header
+            Divider()
+            canvasArea
         }
-        .background(theme.appBackground)
+        .background(Color(nsColor: .underPageBackgroundColor))
     }
 
-    private func canvasHeader(theme: PandaTheme) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(store.selectedSlide?.title ?? "No Slide")
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            if let slide = store.selectedSlide {
+                Text(slide.title.isEmpty ? "Untitled" : slide.title)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(theme.primaryText)
-                Text("1920 x 1080  |  16:9 canvas")
-                    .font(.system(size: 11))
-                    .foregroundStyle(theme.mutedText)
+                    .lineLimit(1)
+
+                if let section = store.flattenedSlides.first(where: { $0.slide.id == slide.id }) {
+                    Text(section.serviceItemTitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            } else {
+                Text("No Slide")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.secondary)
             }
 
             Spacer()
 
-            Button {
-                store.addTextLayer()
-            } label: {
-                Label("Text", systemImage: "textformat")
-            }
-            .buttonStyle(.bordered)
+            Text("1920 \u{00D7} 1080")
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.tertiary)
 
-            Button {
-                store.addTextLayer(kind: .songLyricText)
-            } label: {
-                Label("Lyric", systemImage: "music.note")
+            Toggle(isOn: safeAreaBinding) {
+                Image(systemName: "grid")
             }
-            .buttonStyle(.bordered)
-
-            Button {
-                store.addImageLayerWithPanel()
-            } label: {
-                Label("Image", systemImage: "photo")
-            }
-            .buttonStyle(.bordered)
+            .toggleStyle(.button)
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .help("Show title-safe guides")
+            .disabled(store.selectedSlide == nil)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(theme.panelHeaderBackground)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(theme.separator).frame(height: 1)
+        .padding(.vertical, 7)
+        .background(.bar)
+    }
+
+    private var safeAreaBinding: Binding<Bool> {
+        Binding(
+            get: { store.selectedSlide?.design.safeAreaEnabled ?? false },
+            set: { value in
+                store.updateSelectedSlide { slide in
+                    slide.design.safeAreaEnabled = value
+                }
+            }
+        )
+    }
+
+    // MARK: - Canvas
+
+    private var canvasArea: some View {
+        GeometryReader { proxy in
+            if let slide = store.selectedSlide {
+                let canvasSize = slide.design.canvasSize
+                let rect = CGRect.fitted(
+                    container: proxy.size,
+                    aspectRatio: canvasSize.width / canvasSize.height,
+                    inset: 28
+                )
+                let scale = rect.width / canvasSize.width
+
+                ZStack {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            endTextEditing()
+                            store.selectElement(nil)
+                        }
+
+                    SlideRendererView(slide: slide, showSafeArea: true)
+                        .frame(width: rect.width, height: rect.height)
+                        .position(x: rect.midX, y: rect.midY)
+                        .shadow(color: .black.opacity(0.28), radius: 16, y: 8)
+
+                    interactiveOverlay(slide: slide, rect: rect, scale: scale)
+                }
+            } else {
+                emptyState
+            }
+        }
+        .onChange(of: store.selectedSlideID) {
+            endTextEditing()
+        }
+        .onChange(of: store.selectedElementID) { _, newValue in
+            if editingElementID != nil && editingElementID != newValue {
+                endTextEditing()
+            }
         }
     }
 
-    private func interactiveOverlay(slide: Slide, rect: CGRect, scale: Double, theme: PandaTheme) -> some View {
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No Slide Selected", systemImage: "rectangle.on.rectangle.slash")
+        } description: {
+            Text("Choose a slide in the rundown, or add one to get started.")
+        } actions: {
+            Button("Add Slide") {
+                store.addSlide()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - Interaction overlay
+
+    private func interactiveOverlay(slide: Slide, rect: CGRect, scale: Double) -> some View {
         ZStack(alignment: .topLeading) {
             if showVerticalCenterGuide {
                 Rectangle()
-                    .fill(theme.accent.opacity(0.72))
+                    .fill(Color.accentColor.opacity(0.75))
                     .frame(width: 1, height: rect.height)
                     .position(x: rect.width / 2, y: rect.height / 2)
             }
 
             if showHorizontalCenterGuide {
                 Rectangle()
-                    .fill(theme.accent.opacity(0.72))
+                    .fill(Color.accentColor.opacity(0.75))
                     .frame(width: rect.width, height: 1)
                     .position(x: rect.width / 2, y: rect.height / 2)
             }
 
-            ForEach(slide.design.elements.filter { !$0.locked }.sorted(by: { $0.zIndex < $1.zIndex })) { element in
-                elementHitArea(
-                    element: element,
-                    canvas: slide.design.canvasSize,
-                    scale: scale,
-                    theme: theme
-                )
+            ForEach(slide.design.orderedElements.filter(\.visible)) { element in
+                elementOverlay(element: element, canvas: slide.design.canvasSize, scale: scale)
             }
         }
         .frame(width: rect.width, height: rect.height)
         .position(x: rect.midX, y: rect.midY)
-        .onChange(of: store.selectedSlideID) { _, _ in
-            editingElementID = nil
-        }
+        .clipped()
     }
 
-    private func elementHitArea(element: SlideElement, canvas: CanvasSize, scale: Double, theme: PandaTheme) -> some View {
+    @ViewBuilder
+    private func elementOverlay(element: SlideElement, canvas: CanvasSize, scale: Double) -> some View {
         let isSelected = store.selectedElementID == element.id
         let isEditing = editingElementID == element.id && element.text != nil
 
-        return ZStack(alignment: .topLeading) {
+        ZStack(alignment: .topLeading) {
             if isEditing, let text = element.text {
-                CanvasTextLayerEditor(
+                CanvasTextEditor(
+                    elementID: element.id,
                     text: text,
                     scale: scale,
-                    theme: theme,
-                    textValue: Binding(
-                        get: { store.selectedElement?.text?.text ?? text.text },
-                        set: { value in
-                            store.updateSelectedElement { element in
-                                element.text?.text = value
-                            }
-                        }
-                    ),
-                    isEditing: Binding(
-                        get: { editingElementID == element.id },
-                        set: { active in
-                            editingElementID = active ? element.id : nil
-                        }
-                    )
+                    onEnd: endTextEditing
                 )
-            } else {
+            } else if !element.locked {
                 Rectangle()
                     .fill(Color.clear)
                     .contentShape(Rectangle())
-                    .frame(width: element.frame.width * scale, height: element.frame.height * scale)
-                    .overlay {
-                        if isSelected {
-                            Rectangle()
-                                .stroke(theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
-                        }
+                    .onTapGesture(count: 2) {
+                        beginTextEditing(element)
                     }
                     .onTapGesture {
                         store.selectElement(element.id)
                     }
-                    .onTapGesture(count: 2) {
-                        if element.text != nil {
-                            store.selectElement(element.id)
-                            editingElementID = element.id
-                        }
-                    }
-                    .gesture(
-                        DragGesture(minimumDistance: 2)
-                            .onChanged { value in
-                                if dragStartFrame == nil {
-                                    dragStartFrame = element.frame
-                                    store.selectElement(element.id)
-                                }
-
-                                guard var frame = dragStartFrame?.offsetBy(
-                                    dx: value.translation.width / scale,
-                                    dy: value.translation.height / scale
-                                ) else {
-                                    return
-                                }
-
-                                applyCenterSnap(to: &frame, canvas: canvas)
-                                store.updateSelectedElement { element in
-                                    element.frame = frame
-                                }
-                            }
-                            .onEnded { _ in
-                                dragStartFrame = nil
-                                showVerticalCenterGuide = false
-                                showHorizontalCenterGuide = false
-                            }
-                    )
+                    .gesture(dragGesture(element: element, canvas: canvas, scale: scale))
             }
 
-            if isSelected {
-                resizeHandle(element: element, canvas: canvas, scale: scale, theme: theme)
+            if isSelected && !isEditing {
+                selectionChrome(element: element, canvas: canvas, scale: scale)
             }
         }
         .frame(width: element.frame.width * scale, height: element.frame.height * scale)
         .position(x: element.frame.midX * scale, y: element.frame.midY * scale)
     }
 
-    private func emptyCanvasState(theme: PandaTheme) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: "rectangle.on.rectangle.slash")
-                .font(.system(size: 28, weight: .medium))
-                .foregroundStyle(theme.mutedText)
-            Text("Blank project")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(theme.primaryText)
-            Text("Add a slide from the rundown to begin.")
-                .font(.system(size: 12))
-                .foregroundStyle(theme.mutedText)
-        }
-        .padding(18)
-        .background(theme.panelSecondaryBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay {
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(theme.border.opacity(0.7), lineWidth: 1)
+    private func selectionChrome(element: SlideElement, canvas: CanvasSize, scale: Double) -> some View {
+        let width = element.frame.width * scale
+        let height = element.frame.height * scale
+
+        return ZStack(alignment: .topLeading) {
+            Rectangle()
+                .strokeBorder(
+                    element.locked ? Color.secondary : Color.accentColor,
+                    style: StrokeStyle(lineWidth: 1.5, dash: element.locked ? [4, 4] : [])
+                )
+                .frame(width: width, height: height)
+                .allowsHitTesting(false)
+
+            if element.locked {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(3)
+                    .background(Color.secondary, in: Circle())
+                    .offset(x: width - 8, y: -8)
+            } else {
+                ForEach(ResizeCorner.allCases, id: \.self) { corner in
+                    resizeHandle(corner: corner, element: element, canvas: canvas, scale: scale)
+                        .position(corner.position(width: width, height: height))
+                }
+            }
         }
     }
 
-    private func resizeHandle(element: SlideElement, canvas: CanvasSize, scale: Double, theme: PandaTheme) -> some View {
-        Circle()
-            .fill(theme.accent)
-            .frame(width: 12, height: 12)
-            .overlay(Circle().stroke(theme.appBackground, lineWidth: 1))
-            .position(x: element.frame.width * scale, y: element.frame.height * scale)
+    private func resizeHandle(corner: ResizeCorner, element: SlideElement, canvas: CanvasSize, scale: Double) -> some View {
+        Rectangle()
+            .fill(Color.white)
+            .frame(width: 8, height: 8)
+            .overlay {
+                Rectangle().strokeBorder(Color.accentColor, lineWidth: 1.5)
+            }
+            .contentShape(Rectangle().inset(by: -4))
+            .onHover { hovering in
+                if hovering {
+                    corner.cursor.set()
+                } else {
+                    NSCursor.arrow.set()
+                }
+            }
             .gesture(
                 DragGesture(minimumDistance: 1)
                     .onChanged { value in
                         if resizeStartFrame == nil {
                             resizeStartFrame = element.frame
-                            store.selectElement(element.id)
                         }
-
-                        guard var frame = resizeStartFrame?.resizedBy(
-                            dw: value.translation.width / scale,
-                            dh: value.translation.height / scale
-                        ) else {
+                        guard let start = resizeStartFrame else {
                             return
                         }
-
-                        frame.width = min(frame.width, canvas.width - frame.x)
-                        frame.height = min(frame.height, canvas.height - frame.y)
-
-                        store.updateSelectedElement { element in
+                        let frame = corner.resized(
+                            start,
+                            dx: value.translation.width / scale,
+                            dy: value.translation.height / scale
+                        )
+                        store.updateElement(element.id, token: "element-frame-\(element.id)") { element in
                             element.frame = frame
                         }
                     }
                     .onEnded { _ in
                         resizeStartFrame = nil
+                        store.endContinuousEdit()
                     }
             )
     }
 
-    private func applyCenterSnap(to frame: inout CanvasFrame, canvas: CanvasSize) {
-        let threshold = 18.0
-        let canvasMidX = canvas.width / 2
-        let canvasMidY = canvas.height / 2
+    private func dragGesture(element: SlideElement, canvas: CanvasSize, scale: Double) -> some Gesture {
+        DragGesture(minimumDistance: 2)
+            .onChanged { value in
+                if dragStartFrame == nil {
+                    dragStartFrame = element.frame
+                    store.selectElement(element.id)
+                }
+                guard var frame = dragStartFrame?.offsetBy(
+                    dx: value.translation.width / scale,
+                    dy: value.translation.height / scale
+                ) else {
+                    return
+                }
 
-        if abs(frame.midX - canvasMidX) < threshold {
-            frame.x = canvasMidX - frame.width / 2
+                applyCenterSnap(to: &frame, canvas: canvas)
+                store.updateElement(element.id, token: "element-frame-\(element.id)") { element in
+                    element.frame = frame
+                }
+            }
+            .onEnded { _ in
+                dragStartFrame = nil
+                showVerticalCenterGuide = false
+                showHorizontalCenterGuide = false
+                store.endContinuousEdit()
+            }
+    }
+
+    private func applyCenterSnap(to frame: inout CanvasFrame, canvas: CanvasSize) {
+        let threshold = 14.0
+
+        if abs(frame.midX - canvas.width / 2) < threshold {
+            frame.x = canvas.width / 2 - frame.width / 2
             showVerticalCenterGuide = true
         } else {
             showVerticalCenterGuide = false
         }
 
-        if abs(frame.midY - canvasMidY) < threshold {
-            frame.y = canvasMidY - frame.height / 2
+        if abs(frame.midY - canvas.height / 2) < threshold {
+            frame.y = canvas.height / 2 - frame.height / 2
             showHorizontalCenterGuide = true
         } else {
             showHorizontalCenterGuide = false
         }
     }
 
-    private func fittedRect(container: CGSize, aspectRatio: Double) -> CGRect {
-        guard container.width > 0, container.height > 0 else {
-            return .zero
+    private func beginTextEditing(_ element: SlideElement) {
+        guard element.text != nil else {
+            return
         }
+        store.selectElement(element.id)
+        editingElementID = element.id
+    }
 
-        let available = CGSize(width: max(0, container.width - 48), height: max(0, container.height - 48))
-        let containerRatio = available.width / available.height
-        let width: Double
-        let height: Double
-
-        if containerRatio > aspectRatio {
-            height = available.height
-            width = height * aspectRatio
-        } else {
-            width = available.width
-            height = width / aspectRatio
+    private func endTextEditing() {
+        guard editingElementID != nil else {
+            return
         }
+        editingElementID = nil
+        store.endContinuousEdit()
+    }
+}
 
-        return CGRect(
-            x: (container.width - width) / 2,
-            y: (container.height - height) / 2,
+/// A corner of the selection rectangle that can be dragged to resize.
+private enum ResizeCorner: CaseIterable {
+    case topLeft, topRight, bottomLeft, bottomRight
+
+    var isLeft: Bool { self == .topLeft || self == .bottomLeft }
+    var isTop: Bool { self == .topLeft || self == .topRight }
+
+    func position(width: Double, height: Double) -> CGPoint {
+        CGPoint(x: isLeft ? 0 : width, y: isTop ? 0 : height)
+    }
+
+    var cursor: NSCursor {
+        switch self {
+        case .topLeft: .frameResize(position: .topLeft, directions: .all)
+        case .topRight: .frameResize(position: .topRight, directions: .all)
+        case .bottomLeft: .frameResize(position: .bottomLeft, directions: .all)
+        case .bottomRight: .frameResize(position: .bottomRight, directions: .all)
+        }
+    }
+
+    /// Resizes `start` by a drag translation, keeping the opposite corner fixed.
+    func resized(_ start: CanvasFrame, dx: Double, dy: Double) -> CanvasFrame {
+        let anchorX = isLeft ? start.x + start.width : start.x
+        let anchorY = isTop ? start.y + start.height : start.y
+        let movingX = (isLeft ? start.x : start.x + start.width) + dx
+        let movingY = (isTop ? start.y : start.y + start.height) + dy
+
+        var width = abs(anchorX - movingX)
+        var height = abs(anchorY - movingY)
+        width = max(width, CanvasFrame.minWidth)
+        height = max(height, CanvasFrame.minHeight)
+
+        let towardLeft = movingX < anchorX
+        let towardTop = movingY < anchorY
+
+        return CanvasFrame(
+            x: towardLeft ? anchorX - width : anchorX,
+            y: towardTop ? anchorY - height : anchorY,
             width: width,
             height: height
         )
     }
 }
 
-private struct CanvasTextLayerEditor: View {
+/// In-place text editor matching the rendered element's typography.
+private struct CanvasTextEditor: View {
+    @EnvironmentObject private var store: WorkspaceStore
+    var elementID: String
     var text: TextElementProperties
     var scale: Double
-    var theme: PandaTheme
-    @Binding var textValue: String
-    @Binding var isEditing: Bool
+    var onEnd: () -> Void
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextEditor(text: $textValue)
-            .font(.custom(text.fontFamily, size: text.fontSize * scale).weight(text.weight.swiftUI))
-            .foregroundStyle(text.textColor.swiftUIColor)
-            .multilineTextAlignment(text.alignment.swiftUI)
-            .lineSpacing(max(0, (text.lineHeight - 1) * text.fontSize * scale))
-            .scrollContentBackground(.hidden)
-            .padding(max(4, text.padding * scale * 0.55))
-            .background((text.backgroundFill?.swiftUIColor ?? theme.inputBackground).opacity(text.backgroundFill == nil ? 0.92 : 1))
-            .overlay {
-                Rectangle()
-                    .stroke(theme.accent, lineWidth: 2)
+        TextEditor(text: Binding(
+            get: { store.selectedSlide?.design.elements.first(where: { $0.id == elementID })?.text?.text ?? text.text },
+            set: { value in
+                store.updateElement(elementID, token: "element-text-\(elementID)") { element in
+                    element.text?.text = value
+                }
             }
-            .focused($isFocused)
-            .onAppear {
-                isFocused = true
+        ))
+        .font(.custom(text.fontFamily, size: text.fontSize * scale).weight(text.weight.swiftUI))
+        .foregroundStyle(text.textColor.swiftUIColor)
+        .multilineTextAlignment(text.alignment.swiftUI)
+        .lineSpacing(max(0, (text.lineHeight - 1) * text.fontSize * scale))
+        .scrollContentBackground(.hidden)
+        .scrollDisabled(true)
+        .padding(max(4, text.padding * scale * 0.55))
+        .background(Color.black.opacity(0.55))
+        .overlay {
+            Rectangle().strokeBorder(Color.accentColor, lineWidth: 1.5)
+        }
+        .focused($isFocused)
+        .onAppear {
+            isFocused = true
+        }
+        .onExitCommand {
+            onEnd()
+        }
+        .onChange(of: isFocused) { _, focused in
+            if !focused {
+                onEnd()
             }
-            .onExitCommand {
-                isEditing = false
-            }
+        }
     }
 }

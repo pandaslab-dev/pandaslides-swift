@@ -1,23 +1,12 @@
 import SwiftUI
 
 struct PreferencesView: View {
-    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var store: WorkspaceStore
     @AppStorage("appAppearance") private var appAppearanceRaw = AppAppearance.system.rawValue
 
     var body: some View {
-        let theme = PandaTheme.current(for: colorScheme)
-
-        VStack(alignment: .leading, spacing: 18) {
-            Text("PandaSlides Settings")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(theme.primaryText)
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Appearance")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(theme.secondaryText)
-                    .textCase(.uppercase)
-
+        Form {
+            Section {
                 Picker("Appearance", selection: Binding(
                     get: { AppAppearance(rawValue: appAppearanceRaw) ?? .system },
                     set: { appAppearanceRaw = $0.rawValue }
@@ -27,23 +16,23 @@ struct PreferencesView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-
-                Text("Stage window chrome follows this preference. Slide output keeps the slide design colors exactly.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(theme.mutedText)
-            }
-            .padding(12)
-            .background(theme.panelSecondaryBackground)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(theme.border.opacity(0.7), lineWidth: 1)
+            } footer: {
+                Text("App and stage monitor chrome follow this setting. Slide output always keeps the slide design colors.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
 
-            Spacer()
+            Section {
+                LabeledContent("Recent projects") {
+                    Button("Clear List") {
+                        store.clearRecentProjects()
+                    }
+                    .disabled(store.recentProjects.isEmpty)
+                }
+            }
         }
-        .padding(20)
-        .frame(width: 430, height: 230)
-        .background(theme.panelBackground)
+        .formStyle(.grouped)
+        .frame(width: 420)
+        .fixedSize()
     }
 }

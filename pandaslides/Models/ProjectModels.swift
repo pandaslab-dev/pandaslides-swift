@@ -44,6 +44,18 @@ enum ServiceItemType: String, Codable, CaseIterable, Identifiable {
         case .custom: "Custom"
         }
     }
+
+    var iconName: String {
+        switch self {
+        case .welcome: "hand.wave"
+        case .song: "music.note"
+        case .scripture: "text.book.closed"
+        case .message: "mic"
+        case .announcement: "megaphone"
+        case .closing: "figure.walk.departure"
+        case .custom: "square.stack.3d.up"
+        }
+    }
 }
 
 struct SlideMedia: Codable, Equatable {
@@ -82,27 +94,16 @@ struct Slide: Codable, Identifiable, Equatable {
         self.design = design ?? SlideDesign.centeredLyric(text: body)
     }
 
-    enum CodingKeys: String, CodingKey {
-        case id
-        case title
-        case body
-        case orderIndex
-        case footer
-        case image
-        case audio
-        case design
-    }
-
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
-        title = try container.decodeIfPresent(String.self, forKey: .title) ?? "Slide"
-        body = try container.decodeIfPresent(String.self, forKey: .body) ?? ""
-        orderIndex = try container.decodeIfPresent(Int.self, forKey: .orderIndex) ?? 0
-        footer = try container.decodeIfPresent(String.self, forKey: .footer)
-        image = try container.decodeIfPresent(SlideMedia.self, forKey: .image)
-        audio = try container.decodeIfPresent(SlideMedia.self, forKey: .audio)
-        design = try container.decodeIfPresent(SlideDesign.self, forKey: .design) ?? SlideDesign.centeredLyric(text: body)
+        id = container.decoded(.id, default: UUID().uuidString)
+        title = container.decoded(.title, default: "Slide")
+        body = container.decoded(.body, default: "")
+        orderIndex = container.decoded(.orderIndex, default: 0)
+        footer = container.decodedOptional(.footer)
+        image = container.decodedOptional(.image)
+        audio = container.decodedOptional(.audio)
+        design = container.decodedOptional(.design) ?? SlideDesign.centeredLyric(text: body)
     }
 }
 
@@ -129,6 +130,16 @@ struct ServiceItem: Codable, Identifiable, Equatable {
         self.subtitle = subtitle
         self.slides = slides
     }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = container.decoded(.id, default: UUID().uuidString)
+        title = container.decoded(.title, default: "Section")
+        type = container.decoded(.type, default: .custom)
+        orderIndex = container.decoded(.orderIndex, default: 0)
+        subtitle = container.decodedOptional(.subtitle)
+        slides = container.decoded(.slides, default: [])
+    }
 }
 
 struct PandaProject: Codable, Identifiable, Equatable {
@@ -153,6 +164,18 @@ struct PandaProject: Codable, Identifiable, Equatable {
         self.kind = kind
         self.updatedAt = updatedAt
         self.serviceItems = serviceItems
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // A missing `serviceItems` key means this is not a modern project file;
+        // failing here routes the data to the legacy importer instead.
+        serviceItems = try container.decode([ServiceItem].self, forKey: .serviceItems)
+        id = container.decoded(.id, default: UUID().uuidString)
+        name = container.decoded(.name, default: "Untitled PandaSlides")
+        schemaVersion = container.decoded(.schemaVersion, default: 2)
+        kind = container.decoded(.kind, default: .custom)
+        updatedAt = container.decoded(.updatedAt, default: Date())
     }
 }
 

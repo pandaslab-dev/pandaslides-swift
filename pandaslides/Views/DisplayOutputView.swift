@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Audience-facing output: the live slide, black, or the logo screen.
 struct DisplayOutputView: View {
     @EnvironmentObject private var store: WorkspaceStore
 
@@ -19,20 +20,35 @@ struct DisplayOutputView: View {
     }
 }
 
+/// Logo / holding screen shown between service moments.
 struct HoldingScreenView: View {
     var body: some View {
-        ZStack {
-            Color.black
-            VStack(spacing: 18) {
-                Text("PandaSlides")
-                    .font(.system(size: 68, weight: .bold))
-                    .foregroundStyle(Color(hex: "#f0b84a"))
-                Rectangle()
-                    .fill(Color(hex: "#f0b84a"))
-                    .frame(width: 360, height: 6)
-                Text(" ")
-                    .font(.system(size: 24))
+        GeometryReader { proxy in
+            let scale = min(proxy.size.width / 1920, proxy.size.height / 1080)
+
+            ZStack {
+                RadialGradient(
+                    colors: [Color(hex: "#141a26"), Color(hex: "#05070b")],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: max(proxy.size.width, proxy.size.height) * 0.7
+                )
+
+                VStack(spacing: 30 * scale) {
+                    Image(systemName: "play.rectangle.on.rectangle.fill")
+                        .font(.system(size: 110 * scale, weight: .medium))
+                        .foregroundStyle(PandaColor.amber)
+
+                    Text("PandaSlides")
+                        .font(.system(size: 72 * scale, weight: .bold))
+                        .foregroundStyle(Color(hex: "#f4f1ea"))
+
+                    Capsule()
+                        .fill(PandaColor.amber.opacity(0.85))
+                        .frame(width: 320 * scale, height: 6 * scale)
+                }
             }
         }
+        .ignoresSafeArea()
     }
 }
